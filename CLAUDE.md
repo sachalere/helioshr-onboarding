@@ -18,7 +18,8 @@ layer enforces guardrails/approvals/audit; an MCP server exposes governed tools.
 - `src/onboarding/governance.py` — guardrails, approval gates, PII redaction.
 - `src/onboarding/workflow.py` — idempotent/resumable engine (retries, escalation, HITL).
 - `src/onboarding/mcp/server.py` — MCP tools (route through the same governance).
-- `src/onboarding/trigger/webhook.py` — FastAPI Workday webhook + admin/approval API.
+- `src/onboarding/trigger/webhook.py` — FastAPI Workday webhook + admin/approval API +
+  operator dashboard (`/` serves `src/onboarding/ui/index.html`; `/ui/api/*` data routes).
 - `config/*.yaml` — all tunables; `config/role_templates.yaml` is access policy (human-owned).
 
 ## Conventions (do not break)

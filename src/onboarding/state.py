@@ -18,6 +18,7 @@ class StateStore(Protocol):
     def save(self, state: WorkflowState) -> None: ...
     def load(self, correlation_id: str) -> WorkflowState | None: ...
     def list_incomplete(self) -> list[WorkflowState]: ...
+    def list_all(self) -> list[WorkflowState]: ...
     def exists(self, correlation_id: str) -> bool: ...
 
 
@@ -47,15 +48,16 @@ class FileStateStore:
         return self._file(correlation_id).exists()
 
     def list_incomplete(self) -> list[WorkflowState]:
+        return [s for s in self.list_all() if not s.is_terminal]
+
+    def list_all(self) -> list[WorkflowState]:
         out: list[WorkflowState] = []
         for f in self._dir.glob("*.json"):
             try:
-                st = WorkflowState.model_validate_json(f.read_text(encoding="utf-8"))
+                out.append(WorkflowState.model_validate_json(f.read_text(encoding="utf-8")))
             except Exception:
                 continue
-            if not st.is_terminal:
-                out.append(st)
-        return out
+        return sorted(out, key=lambda s: s.updated_at, reverse=True)  # newest first
 
 
 def build_state_store(state_cfg: dict) -> StateStore:

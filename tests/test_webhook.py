@@ -98,3 +98,32 @@ def test_hmac_accepts_valid_signature(client, monkeypatch):
                     headers={"X-Workday-Signature": sig, "Content-Type": "application/json"})
     assert r.status_code == 200
     assert r.json()["status"] == "completed"
+
+
+# --- operator dashboard (UI) -------------------------------------------------
+def test_ui_index_served(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "Onboarding Console" in r.text
+
+
+def test_ui_simulate_and_list_and_detail(client):
+    r = client.post("/ui/api/simulate", json={"profile": "engineer"})
+    assert r.status_code == 200 and r.json()["status"] == "completed"
+    cid = r.json()["correlation_id"]
+    assert any(run["correlation_id"] == cid for run in client.get("/ui/api/runs").json())
+    detail = client.get(f"/ui/api/runs/{cid}").json()
+    assert len(detail["steps"]) >= 4 and detail["welcome_dm"]
+
+
+def test_ui_simulate_gated_then_approve(client):
+    r = client.post("/ui/api/simulate", json={"profile": "manager"})
+    cid = r.json()["correlation_id"]
+    assert r.json()["status"] == "completed_with_exceptions"
+    gated = r.json()["gated"][0]
+    ap = client.post(f"/ui/api/runs/{cid}/approve", json={"step_id": gated})
+    assert ap.status_code == 200 and ap.json()["status"] == "completed"
+
+
+def test_ui_simulate_unknown_profile_422(client):
+    assert client.post("/ui/api/simulate", json={"profile": "wizard"}).status_code == 422

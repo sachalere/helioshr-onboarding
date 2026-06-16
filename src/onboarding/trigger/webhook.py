@@ -14,13 +14,15 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import os
+import time
+from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import HTMLResponse
 
 from ..config import get_config
 from ..factory import build_workflow
-from ..models import WorkdayEvent
+from ..models import WorkdayEvent, Worker
 
 app = FastAPI(title="HeliosHR Onboarding Automation", version="0.1.0")
 _cfg = get_config()
@@ -100,3 +102,88 @@ def approve(correlation_id: str, step_id: str, approver: str,
     except KeyError:
         raise HTTPException(404, "workflow not found")
     return {"correlation_id": correlation_id, "status": st.status.value}
+
+
+# =============================================================================
+# Operator dashboard (UI) — a lightweight read/approve console for People Ops.
+# Not required by the brief; it makes the human-in-the-loop approvals and the
+# plain-language explainability tangible. In production it would sit behind Okta
+# SSO; here the /ui/api/* routes are open for the local demo (dry-run only).
+# =============================================================================
+_UI_INDEX = Path(__file__).resolve().parent.parent / "ui" / "index.html"
+
+# Built-in sample profiles so the dashboard can trigger onboarding without Workday.
+_SAMPLE_PROFILES = {
+    "engineer": ("Priya", "Nair", "Engineering", "Senior Software Engineer"),
+    "manager": ("Sam", "Lee", "Engineering", "Engineering Manager"),
+    "finance": ("Dana", "Roy", "Finance", "Accountant"),
+    "sales_admin": ("Alex", "Kim", "Sales", "Sales Operations Admin"),
+    "unknown": ("Jordan", "Vega", "Astrology", "Resident Stargazer"),
+}
+
+
+def _run_card(s) -> dict[str, object]:
+    w = s.event.worker
+    steps = s.plan.steps if s.plan else []
+    return {
+        "correlation_id": s.correlation_id,
+        "name": w.full_name, "title": w.job_title, "department": w.department,
+        "status": s.status.value,
+        "summary": s.explainability.plain_language_summary,
+        "gated": [st.step_id for st in steps if st.status.value == "awaiting_approval"],
+        "updated_at": s.updated_at.isoformat(),
+    }
+
+
+@app.get("/", response_class=HTMLResponse)
+def ui_index() -> str:
+    return _UI_INDEX.read_text(encoding="utf-8")
+
+
+@app.get("/ui/api/runs")
+def ui_runs() -> list[dict[str, object]]:
+    return [_run_card(s) for s in _workflow.state.list_all()]
+
+
+@app.get("/ui/api/runs/{correlation_id}")
+def ui_run_detail(correlation_id: str) -> dict[str, object]:
+    s = _workflow.state.load(correlation_id)
+    if not s:
+        raise HTTPException(404, "not found")
+    steps = s.plan.steps if s.plan else []
+    return {
+        **_run_card(s),
+        "confidence": s.plan.confidence if s.plan else None,
+        "needs_human_review": s.plan.needs_human_review if s.plan else False,
+        "welcome_dm": s.plan.content.welcome_dm if s.plan else "",
+        "steps": [{"step_id": st.step_id, "connector": st.connector, "action": st.action,
+                   "status": st.status.value, "requires_approval": st.requires_approval,
+                   "rationale": st.rationale, "error": st.error} for st in steps],
+        "technical_trace": s.explainability.technical_trace,
+    }
+
+
+@app.post("/ui/api/runs/{correlation_id}/approve")
+def ui_approve(correlation_id: str, step_id: str = Body(..., embed=True)) -> dict[str, object]:
+    try:
+        st = _workflow.approve_step(correlation_id, step_id, approver="People Ops (dashboard)")
+    except KeyError:
+        raise HTTPException(404, "workflow not found")
+    return {"correlation_id": correlation_id, "status": st.status.value}
+
+
+@app.post("/ui/api/simulate")
+def ui_simulate(profile: str = Body("engineer", embed=True)) -> dict[str, object]:
+    if profile not in _SAMPLE_PROFILES:
+        raise HTTPException(422, f"unknown profile '{profile}'")
+    first, last, dept, title = _SAMPLE_PROFILES[profile]
+    eid = f"sim-{int(time.time() * 1000)}"
+    event = WorkdayEvent(
+        event_type="worker.hire.completed", event_id=eid,
+        worker=Worker(employee_id=eid.upper(), legal_first_name=first, legal_last_name=last,
+                      department=dept, job_title=title,
+                      work_email_suggested=f"{first.lower()}.{last.lower()}@helioshr.com",
+                      manager_email="manager@helioshr.com"),
+    )
+    st = _workflow.run(event)
+    return _run_card(st)

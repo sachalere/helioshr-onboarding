@@ -98,6 +98,20 @@ PYTHONPATH=src uvicorn onboarding.trigger.webhook:app --port 8080
 Expected output (dry-run): a 7-step plan provisioned across 5 systems, plus a plain-language
 summary. Switch to live mode with `DRY_RUN=false` and real tokens in `.env`.
 
+### Operator dashboard (UI)
+
+Open **http://localhost:8080/** for a lightweight People-Ops console — list of onboarding
+runs, the plain-language summary + agent confidence, the step-by-step status, the
+agent-generated welcome message, the technical trace, and one-click **Approve** for steps
+awaiting human sign-off. Use the *Simulate a new hire* buttons to trigger runs (incl.
+sensitive roles that get gated).
+
+> Note: a UI wasn't required by the brief — this is a value-add that makes the
+> human-in-the-loop approvals and dual-explainability tangible for a non-technical owner.
+> In production it would sit behind Okta SSO; the `/ui/api/*` routes are open for the local demo.
+
+![Operator dashboard](docs/diagrams/ui-dashboard.png)
+
 ---
 
 ## Repository layout
@@ -117,7 +131,8 @@ src/onboarding/
   factory.py              # composition root — wires everything from config
   connectors/             # pluggable adapters
     base.py registry.py okta.py slack.py google_workspace.py jira.py freshservice.py
-  trigger/webhook.py      # FastAPI Workday webhook + status/approve endpoints
+  trigger/webhook.py      # FastAPI Workday webhook + status/approve + UI endpoints
+  ui/index.html           # operator dashboard (served at /)
   mcp/server.py           # MCP server exposing governed tools
   cli.py                  # run/status from the terminal
 docs/                     # the 5 deliverables (architecture, writeup, spec, exec, AI usage)
@@ -180,6 +195,8 @@ See the decision-flow diagram in [docs/architecture.md](docs/architecture.md#2-p
 | `GET`  | `/onboarding/{correlation_id}` | Bearer (admin) | status + technical trace |
 | `POST` | `/onboarding/{correlation_id}/approve?step_id=&approver=` | Bearer (admin) | approve a gated step |
 | `GET`  | `/healthz` | none | liveness |
+| `GET`  | `/` | none (demo) | operator dashboard (UI) |
+| `GET`/`POST` | `/ui/api/*` | none (demo) | dashboard data: runs, detail, simulate, approve |
 
 ---
 

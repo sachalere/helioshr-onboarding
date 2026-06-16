@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeliosHR — Onboarding Console</title>
+<style>
+  :root{
+    --bg:#f7f9fc; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --indigo:#4f46e5; --green:#16a34a; --amber:#d97706; --red:#dc2626; --slate:#64748b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#0b1220;color:#fff;padding:16px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;font-weight:700}
+  header .sub{color:#94a3b8;font-size:13px}
+  header .spacer{flex:1}
+  .btn{border:0;border-radius:8px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;background:#1e293b;color:#e2e8f0}
+  .btn:hover{background:#334155}
+  .btn.primary{background:var(--indigo);color:#fff}
+  .btn.ok{background:var(--green);color:#fff}
+  .sim{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .sim label{color:#94a3b8;font-size:12px;margin-right:2px}
+  main{display:grid;grid-template-columns:380px 1fr;gap:18px;padding:18px 24px;max-width:1400px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px rgba(15,23,42,.05)}
+  .panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:0;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .runs{max-height:78vh;overflow:auto}
+  .run{padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+  .run:hover{background:#f8fafc}
+  .run.active{background:#eef2ff;border-left:3px solid var(--indigo);padding-left:13px}
+  .run .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .run .nm{font-weight:700}
+  .run .role{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .b-completed{background:#dcfce7;color:#15803d}
+  .b-completed_with_exceptions{background:#fef3c7;color:#b45309}
+  .b-failed{background:#fee2e2;color:#b91c1c}
+  .b-provisioning,.b-planning,.b-received,.b-awaiting_approval{background:#e2e8f0;color:#475569}
+  .detail{padding:18px}
+  .empty{color:var(--muted);padding:40px;text-align:center}
+  .summary{background:#f8fafc;border:1px solid var(--line);border-left:4px solid var(--indigo);border-radius:8px;padding:13px 15px;font-size:14px;line-height:1.5}
+  .meta{display:flex;gap:18px;margin:14px 0;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .meta b{color:var(--ink)}
+  table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:7px 8px;border-bottom:2px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+  td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .st{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px}
+  .st-succeeded{background:#dcfce7;color:#15803d}
+  .st-awaiting_approval{background:#fef3c7;color:#b45309}
+  .st-escalated{background:#fee2e2;color:#b91c1c}
+  .st-pending,.st-skipped,.st-in_progress{background:#e2e8f0;color:#475569}
+  .rationale{color:var(--muted);font-size:12px;margin-top:2px}
+  details{margin-top:16px}
+  summary{cursor:pointer;font-weight:600;color:var(--indigo);font-size:13px}
+  pre{background:#0b1220;color:#cbd5e1;border-radius:8px;padding:14px;overflow:auto;font-size:12px;line-height:1.5;margin-top:8px}
+  .dm{background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:12px 14px;margin-top:12px;font-size:13px;white-space:pre-wrap}
+  .review{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:8px 12px;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>HeliosHR · Onboarding Console</h1>
+    <div class="sub">Automated new-hire provisioning — review, explain, and approve</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="sim">
+    <label>Simulate a new hire:</label>
+    <button class="btn" onclick="simulate('engineer')">Engineer</button>
+    <button class="btn" onclick="simulate('manager')">Manager*</button>
+    <button class="btn" onclick="simulate('finance')">Finance*</button>
+    <button class="btn" onclick="simulate('unknown')">Unknown dept*</button>
+    <button class="btn primary" onclick="refresh()">↻ Refresh</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Onboarding runs</h2>
+    <div class="runs" id="runs"><div class="empty">Loading…</div></div>
+  </section>
+  <section class="panel">
+    <h2>Details</h2>
+    <div class="detail" id="detail"><div class="empty">Select a run, or simulate a new hire above.<br><small>* triggers a sensitive role that needs human approval</small></div></div>
+  </section>
+</main>
+
+<script>
+let selected = null;
+
+async function api(path, opts){ const r = await fetch(path, opts); if(!r.ok) throw new Error(await r.text()); return r.json(); }
+const badge = s => `<span class="badge b-${s}">${s.replace(/_/g,' ')}</span>`;
+
+async function refresh(){
+  const runs = await api('/ui/api/runs');
+  const el = document.getElementById('runs');
+  if(!runs.length){ el.innerHTML = '<div class="empty">No runs yet. Simulate a new hire above.</div>'; return runs; }
+  el.innerHTML = runs.map(r => `
+    <div class="run ${r.correlation_id===selected?'active':''}" onclick="select('${r.correlation_id}')">
+      <div class="top"><span class="nm">${r.name}</span>${badge(r.status)}</div>
+      <div class="role">${r.title} · ${r.department}${r.gated.length?` · ⏳ ${r.gated.length} awaiting approval`:''}</div>
+    </div>`).join('');
+  return runs;
+}
+
+async function init(){
+  const runs = await refresh();
+  if(runs && runs.length && !selected) select(runs[0].correlation_id);  // open most recent
+}
+
+async function select(cid){
+  selected = cid; await refresh();
+  const d = await api('/ui/api/runs/'+cid);
+  const rows = d.steps.map(s => `
+    <tr>
+      <td><b>${s.connector}</b>.${s.action}<div class="rationale">${s.rationale||''}${s.error?` — <span style="color:#b91c1c">${s.error}</span>`:''}</div></td>
+      <td><span class="st st-${s.status}">${s.status.replace(/_/g,' ')}</span></td>
+      <td>${s.status==='awaiting_approval'
+            ? `<button class="btn ok" onclick="approve('${cid}','${s.step_id}')">Approve</button>`
+            : (s.requires_approval?'🔒 sensitive':'')}</td>
+    </tr>`).join('');
+  document.getElementById('detail').innerHTML = `
+    <div class="summary">${d.summary||''}</div>
+    ${d.needs_human_review?`<div class="review">⚠ Flagged for human review — unfamiliar role/department; minimal access granted pending confirmation.</div>`:''}
+    <div class="meta">
+      <span>Status: <b>${d.status.replace(/_/g,' ')}</b></span>
+      <span>Agent confidence: <b>${d.confidence!=null?(d.confidence*100).toFixed(0)+'%':'—'}</b></span>
+      <span>Run: <b>${d.correlation_id}</b></span>
+    </div>
+    <table>
+      <thead><tr><th>Provisioning step</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    ${d.welcome_dm?`<div class="dm"><b>Welcome message (generated by the agent)</b><br>${d.welcome_dm}</div>`:''}
+    <details><summary>Technical trace (${d.technical_trace.length} events)</summary>
+      <pre>${d.technical_trace.map(l=>'• '+l).join('\n')}</pre>
+    </details>`;
+}
+
+async function approve(cid, stepId){
+  await api(`/ui/api/runs/${cid}/approve`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({step_id:stepId})});
+  await select(cid);
+}
+
+async function simulate(profile){
+  const card = await api('/ui/api/simulate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({profile})});
+  await select(card.correlation_id);
+}
+
+init();
+</script>
+</body>
+</html>
