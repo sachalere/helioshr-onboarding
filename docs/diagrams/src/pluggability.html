@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<div class="canvas" id="canvas" style="width:1380px;height:560px">
+
+  <div class="title" style="left:40px;top:22px;font-size:21px">Pluggable Connectors &mdash; Future-Proof by Design
+    <div class="sub">Role templates target a <b>capability</b>, not a vendor &mdash; adding a system is one adapter class + one YAML entry</div>
+  </div>
+
+  <div class="inner" style="position:absolute;left:0;top:74px;width:1380px;height:486px">
+    <svg class="wires" width="1380" height="486">
+      <defs>
+        <marker id="ah" markerWidth="11" markerHeight="11" refX="8" refY="3.2" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M0,0 L8.5,3.2 L0,6.4 Z" fill="#64748b"/></marker>
+      </defs>
+      <g fill="none" stroke="#64748b" stroke-width="2.2">
+        <path d="M340,150 L400,150" marker-end="url(#ah)"/>
+        <path d="M720,135 L800,44"  marker-end="url(#ah)"/>
+        <path d="M720,145 L800,120" marker-end="url(#ah)"/>
+        <path d="M720,160 L800,198" marker-end="url(#ah)"/>
+        <path d="M720,170 L800,276" marker-end="url(#ah)"/>
+        <path d="M720,180 L800,354" marker-end="url(#ah)"/>
+      </g>
+    </svg>
+
+    <div class="lbl muted" style="left:330px;top:128px">by capability</div>
+
+    <div class="node ingress" style="left:40px;top:110px;width:300px;height:96px">
+      <div class="t">role_templates.yaml</div>
+      <div class="s">grants access by <b>capability type</b><br>(e.g. "messaging"), not by vendor</div></div>
+    <div class="node engine" style="left:400px;top:110px;width:320px;height:96px">
+      <div class="t">Connector Registry</div>
+      <div class="s">@register_connector &middot; lookup by name<br>or capability &middot; built from YAML</div></div>
+
+    <div class="node" style="left:800px;top:18px;width:540px;height:66px;border-color:#14b8a6;background:#f0fdfa">
+      <div><span class="captag" style="background:#14b8a6">messaging</span></div>
+      <div style="margin-top:8px"><span class="chip on">Slack</span><span class="chip new">WhatsApp &middot; drop-in</span></div></div>
+    <div class="node" style="left:800px;top:96px;width:540px;height:60px;border-color:#2563eb;background:#eff6ff">
+      <div><span class="captag" style="background:#2563eb">identity</span>
+        <span class="chip on" style="color:#2563eb;border-color:#2563eb;background:#fff;margin-left:8px">Okta</span></div></div>
+    <div class="node" style="left:800px;top:174px;width:540px;height:60px;border-color:#16a34a;background:#f0fdf4">
+      <div><span class="captag" style="background:#16a34a">productivity</span>
+        <span class="chip on" style="margin-left:8px">Google Workspace</span></div></div>
+    <div class="node" style="left:800px;top:252px;width:540px;height:60px;border-color:#7c3aed;background:#f5f3ff">
+      <div><span class="captag" style="background:#7c3aed">project mgmt</span>
+        <span class="chip" style="color:#7c3aed;border-color:#7c3aed;background:#fff;margin-left:8px">Jira</span></div></div>
+    <div class="node" style="left:800px;top:330px;width:540px;height:60px;border-color:#d97706;background:#fffbeb">
+      <div><span class="captag" style="background:#d97706">ticketing</span>
+        <span class="chip" style="color:#b45309;border-color:#d97706;background:#fff;margin-left:8px">FreshService</span></div></div>
+
+    <div class="node store" style="left:40px;top:410px;width:1300px;height:66px;border-color:#64748b;background:#f8fafc">
+      <div class="t">Every adapter implements one contract: <span style="font-family:Consolas,monospace;font-weight:700">BaseConnector.execute(action, params)</span></div>
+      <div class="s">dry-run aware &middot; idempotent &middot; least-privilege (scoped token by env-var name) &mdash; the engine, agent &amp; MCP never import a vendor SDK</div></div>
+
+  </div>
+</div></body></html>

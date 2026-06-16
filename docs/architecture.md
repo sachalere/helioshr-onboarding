@@ -1,58 +1,9 @@
 # Architecture — HeliosHR AI Onboarding Automation
 
-> Deliverable 1. Mermaid source renders on GitHub; rendered **PNG images** are embedded
-> below each diagram (and live in [`diagrams/`](diagrams/)) so they're visible in any viewer.
+> Deliverable 1. Diagrams are authored in HTML/SVG and rendered to **PNG** (editable
+> source in [`diagrams/src/`](diagrams/src/)), so they're crisp and visible in any viewer.
 
 ## 1. System overview
-
-```mermaid
-flowchart TB
-    subgraph Source["HR System of Record"]
-        WD["Workday<br/>new hire goes active"]
-    end
-
-    subgraph Helios["HeliosHR Onboarding Service (containerized)"]
-        TRIG["Trigger<br/>FastAPI webhook<br/>HMAC-verified"]
-        WF["Workflow Engine<br/>idempotent · resumable<br/>retries + backoff"]
-        AGENT["Claude Agent<br/>(orchestrator)<br/>plan · content · exceptions"]
-        GOV["Governance Layer<br/>guardrails · approval gates<br/>PII redaction"]
-        REG["Connector Registry<br/>(pluggable adapters)"]
-        STATE[("State Store<br/>resumable")]
-        AUDIT[("Audit Log<br/>append-only")]
-        MCP["MCP Server<br/>governed tools for<br/>external AI clients"]
-    end
-
-    subgraph Targets["Target Systems (provisioned)"]
-        OKTA["Okta<br/>identity"]
-        GWS["Google Workspace<br/>mailbox"]
-        SLACK["Slack<br/>messaging"]
-        JIRA["Jira<br/>projects"]
-        FS["FreshService<br/>ticketing + HITL"]
-    end
-
-    EXT["External AI tooling<br/>(Claude Desktop, chatops bot)"]
-
-    WD -->|"new-hire event (JSON)"| TRIG
-    TRIG --> WF
-    WF -->|"build plan"| AGENT
-    AGENT -->|"proposed plan + content"| GOV
-    GOV -->|"screened plan"| WF
-    WF -->|"execute steps"| REG
-    REG --> OKTA & GWS & SLACK & JIRA & FS
-    WF -.->|"persist after each step"| STATE
-    WF -.->|"record every action"| AUDIT
-    WF -->|"on failure / approval"| FS
-    AGENT -.->|"exception decision"| WF
-
-    EXT <-->|"MCP (bearer auth)"| MCP
-    MCP --> WF
-    MCP --> AUDIT
-
-    classDef llm fill:#f9d,stroke:#c39
-    classDef gov fill:#fd9,stroke:#c93
-    class AGENT llm
-    class GOV gov
-```
 
 ![System overview](diagrams/01-system-overview.png)
 
@@ -68,51 +19,11 @@ tools (`plan_provisioning`, `provision_user`, `get_onboarding_status`,
 this typed, audited surface instead of raw system credentials. MCP calls flow through the
 *same* workflow + governance, so they cannot bypass guardrails or approvals.
 
-## 2. Provisioning sequence (happy path + exceptions)
-
-```mermaid
-sequenceDiagram
-    participant WD as Workday
-    participant API as Trigger (FastAPI)
-    participant WF as Workflow Engine
-    participant AG as Claude Agent
-    participant GV as Governance
-    participant Cx as Connectors
-    participant FS as FreshService
-
-    WD->>API: POST /webhooks/workday/new-hire (HMAC)
-    API->>WF: run(event)  [correlation_id = wf-<event_id>]
-    WF->>AG: build_plan(worker)
-    AG-->>WF: plan (steps, content, confidence)
-    WF->>GV: screen_plan(plan)
-    GV-->>WF: plan + approval flags (or BLOCK if forbidden)
-    loop each step
-        WF->>GV: authorize_step(step)
-        alt allowed
-            WF->>Cx: execute(action, params)
-            Cx-->>WF: result (idempotent)
-        else needs approval
-            WF->>FS: open approval ticket (HITL)
-        else retryable error
-            WF->>AG: handle_exception()
-            AG-->>WF: retry / escalate / skip
-        end
-    end
-    WF-->>API: status + technical trace + plain-language summary
-```
+## 2. Provisioning run — decision flow (happy path + exceptions)
 
 ![Provisioning sequence](diagrams/02-provisioning-sequence.png)
 
 ## 3. Pluggability (future-proofing)
-
-```mermaid
-flowchart LR
-    RT["role_templates.yaml<br/>targets a CAPABILITY"] --> REG
-    REG["Connector Registry"] --> M1["Slack<br/>(messaging)"]
-    REG -. "drop-in, no core change" .-> M2["WhatsApp<br/>(messaging)"]
-    REG --> I1["Okta (identity)"]
-    REG --> P1["Google Workspace<br/>(productivity)"]
-```
 
 ![Pluggability](diagrams/03-pluggability.png)
 

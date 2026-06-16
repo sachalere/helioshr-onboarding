@@ -1,6 +1,0 @@
-flowchart LR
-    RT["role_templates.yaml<br/>targets a CAPABILITY"] --> REG
-    REG["Connector Registry"] --> M1["Slack<br/>(messaging)"]
-    REG -. "drop-in, no core change" .-> M2["WhatsApp<br/>(messaging)"]
-    REG --> I1["Okta (identity)"]
-    REG --> P1["Google Workspace<br/>(productivity)"]

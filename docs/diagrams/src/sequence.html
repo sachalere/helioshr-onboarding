@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<div class="canvas" id="canvas" style="width:1440px;height:600px">
+
+  <div class="title" style="left:40px;top:22px;font-size:21px">Provisioning Run &mdash; Decision Flow
+    <div class="sub">One Workday event &rarr; governed, resumable per-step execution with approval &amp; exception handling</div>
+  </div>
+
+  <div class="inner" style="position:absolute;left:0;top:78px;width:1440px;height:520px">
+    <svg class="wires" width="1440" height="520">
+      <defs>
+        <marker id="ah" markerWidth="11" markerHeight="11" refX="8" refY="3.2" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M0,0 L8.5,3.2 L0,6.4 Z" fill="#64748b"/></marker>
+      </defs>
+      <g fill="none" stroke="#64748b" stroke-width="2.2">
+        <path d="M310,59 L340,59" marker-end="url(#ah)"/>
+        <path d="M590,59 L620,59" marker-end="url(#ah)"/>
+        <path d="M870,59 L900,59" marker-end="url(#ah)"/>
+        <path d="M1010,98 L260,210" marker-end="url(#ah)"/>
+        <path d="M1050,98 L710,210" marker-end="url(#ah)"/>
+        <path d="M1120,98 L1180,210" marker-end="url(#ah)"/>
+        <path d="M240,330 L300,400" marker-end="url(#ah)"/>
+        <path d="M710,330 L710,400" marker-end="url(#ah)"/>
+        <path d="M1180,330 L1140,400" marker-end="url(#ah)"/>
+      </g>
+    </svg>
+
+    <div class="lbl muted" style="left:300px;top:38px">event</div>
+    <div class="lbl muted" style="left:578px;top:38px">build plan</div>
+    <div class="lbl muted" style="left:858px;top:38px">screened plan</div>
+    <div class="lbl" style="left:470px;top:150px;color:#15803d;border-color:#86efac">allowed</div>
+    <div class="lbl" style="left:735px;top:150px;color:#b45309;border-color:#fcd34d">requires approval</div>
+    <div class="lbl" style="left:1075px;top:150px;color:#6d28d9;border-color:#ddd6fe">retryable error</div>
+
+    <div class="node src" style="left:60px;top:20px;width:250px;height:78px">
+      <div class="t">Workday event</div><div class="s">correlation_id = wf-&lt;event_id&gt; (idempotent)</div></div>
+    <div class="node agent" style="left:340px;top:20px;width:250px;height:78px">
+      <div class="badge b-agent">LLM</div>
+      <div class="t">Agent &middot; build_plan</div><div class="s">role&rarr;access + content + confidence</div></div>
+    <div class="node gov" style="left:620px;top:20px;width:250px;height:78px">
+      <div class="badge b-gov">governance</div>
+      <div class="t">screen_plan</div><div class="s">forbidden &rarr; block &middot; flag approvals</div></div>
+    <div class="node engine" style="left:900px;top:20px;width:300px;height:78px">
+      <div class="badge b-eng">core</div>
+      <div class="t">Provision loop</div><div class="s">authorize each step before any write</div></div>
+
+    <div class="node target" style="left:60px;top:210px;width:360px;height:120px">
+      <div class="t">Execute via connector</div>
+      <div class="s">writes to Okta &middot; Google Workspace &middot; Slack &middot; Jira<br><br>&check; idempotent &mdash; safe to replay</div></div>
+    <div class="node gov" style="left:520px;top:210px;width:380px;height:120px">
+      <div class="badge b-gov">HITL</div>
+      <div class="t">Open approval ticket (FreshService)</div>
+      <div class="s">sensitive access pauses here; run resumes after a<br>human approves &mdash; the AI client cannot self-approve</div></div>
+    <div class="node agent" style="left:980px;top:210px;width:400px;height:120px">
+      <div class="badge b-agent">LLM</div>
+      <div class="t">Agent &middot; handle_exception</div>
+      <div class="s">decides, with rationale:<br>retry (exp. backoff) &middot; escalate &rarr; ticket &middot; skip</div></div>
+
+    <div class="node engine" style="left:80px;top:400px;width:1280px;height:96px;border-color:#2563eb;background:#f5f9ff">
+      <div class="t">Finalize run</div>
+      <div class="s">persist state (resumable) &nbsp;&middot;&nbsp; append-only audit &mdash; actor &middot; action &middot; before/after &middot; rationale &middot; timestamp
+        &nbsp;&middot;&nbsp; emit <b>technical trace</b> + <b>plain-language summary</b> (dual explainability)</div></div>
+
+  </div>
+</div></body></html>
