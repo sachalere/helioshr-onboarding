@@ -61,7 +61,19 @@ integration/data-flow table are in **[docs/architecture.md](docs/architecture.md
 
 ## Quick start
 
-### Option A — Docker (recommended)
+### Simplest — one command (auto-builds if needed)
+
+```bash
+./run.sh            # Linux / macOS / WSL / Git-Bash
+```
+```powershell
+.\run.ps1           # Windows PowerShell
+```
+The script creates `.env` if missing, **builds the image only if it doesn't exist**, starts
+the stack, and waits for the container to be healthy. Subcommands:
+`up` (default) · `rebuild` · `down` · `logs` · `status` · `demo`.
+
+### Option A — Docker (manual)
 
 ```bash
 cp .env.example .env            # dry_run works without real creds
