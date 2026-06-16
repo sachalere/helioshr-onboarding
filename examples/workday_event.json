@@ -1,0 +1,21 @@
+{
+  "event_type": "worker.hire.completed",
+  "event_id": "evt_01H8X9ZK2M",
+  "occurred_at": "2026-06-16T09:00:00Z",
+  "worker": {
+    "employee_id": "E10427",
+    "legal_first_name": "Priya",
+    "legal_last_name": "Nair",
+    "preferred_name": "Priya",
+    "work_email_suggested": "priya.nair@helioshr.com",
+    "personal_email": "priya.n@example.com",
+    "department": "Engineering",
+    "job_title": "Senior Software Engineer",
+    "manager_employee_id": "E10044",
+    "manager_email": "arun.shah@helioshr.com",
+    "location": "Bengaluru, IN",
+    "employment_type": "full_time",
+    "start_date": "2026-06-23",
+    "cost_center": "ENG-PLATFORM"
+  }
+}

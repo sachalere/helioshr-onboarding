@@ -1,0 +1,184 @@
+# =============================================================================
+# HeliosHR AI Onboarding Automation — master configuration
+# -----------------------------------------------------------------------------
+# Everything tunable lives here. Secrets are NEVER stored in this file — only the
+# NAME of the environment variable that holds the secret (the *_env keys).
+# Values may interpolate env vars with ${VAR:-default} syntax.
+# =============================================================================
+
+app:
+  name: helios-onboarding
+  environment: ${ENVIRONMENT:-development}
+  log_level: ${LOG_LEVEL:-INFO}
+  # dry_run=true => connectors simulate API calls (no live credentials needed).
+  # This is the default per the assignment (no sandboxed systems available).
+  dry_run: ${DRY_RUN:-true}
+
+server:
+  host: 0.0.0.0
+  port: ${PORT:-8080}
+  workers: ${WEB_CONCURRENCY:-2}
+  request_timeout_seconds: 30
+
+# --- Trigger: how a new-hire event enters the system -------------------------
+trigger:
+  workday:
+    mode: webhook                 # webhook | poll | manual
+    webhook_path: /webhooks/workday/new-hire
+    # HMAC verification of inbound webhooks
+    shared_secret_env: WORKDAY_WEBHOOK_SECRET
+    signature_header: X-Workday-Signature
+    # Used only when mode=poll
+    poll_interval_seconds: 300
+    poll_report_url_env: WORKDAY_REPORT_URL
+
+# --- LLM agent (Claude as orchestrator, not chatbot) -------------------------
+llm:
+  provider: anthropic             # pluggable; future: bedrock, vertex
+  model: claude-opus-4-8
+  api_key_env: ANTHROPIC_API_KEY
+  max_tokens: 4096
+  temperature: 0.2                # low: deterministic provisioning decisions
+  timeout_seconds: 60
+  max_retries: 2
+  # Context management: how much of each record/template the agent sees
+  context:
+    include_role_templates: true
+    include_org_policies: true
+    redact_pii_in_prompts: true
+  # Guardrails applied to every agent decision
+  guardrails:
+    max_tool_calls_per_run: 25
+    max_decisions_per_run: 50
+    # Actions that ALWAYS require a human approval gate (never auto-executed)
+    require_human_approval_for:
+      - admin_role_grant
+      - finance_system_access
+      - salesforce_admin
+      - okta_super_admin
+    # Actions the agent may never request under any circumstance
+    forbidden_actions:
+      - delete_user
+      - modify_billing
+      - change_mfa_policy
+      - export_user_data
+    # If the agent is uncertain above this threshold, escalate to human
+    confidence_escalation_threshold: 0.7
+
+# --- Workflow engine: reliability semantics ----------------------------------
+workflow:
+  idempotency: true               # safe to replay the same Workday event
+  timeout_seconds: 900
+  retries:
+    max_attempts: 3
+    backoff_base_seconds: 2
+    backoff_max_seconds: 60
+    jitter: true
+  # On unrecoverable per-system failure: open a FreshService ticket for a human
+  on_failure: open_ticket         # open_ticket | abort | continue
+  # Emit both a technical trace and a plain-language summary at the end
+  dual_explainability: true
+
+# --- State persistence: resumable workflows ----------------------------------
+state:
+  backend: file                   # file | redis | postgres (pluggable)
+  path: ./data/state
+  # When a workflow is interrupted, it resumes from the last completed step
+  resume_on_restart: true
+
+# --- Audit: append-only record of every action (human + AI) ------------------
+audit:
+  backend: file                   # file | postgres | s3 (pluggable)
+  path: ./data/audit
+  # Each entry records: actor (human|agent|system), action, target, before/after,
+  # decision rationale, timestamp, correlation_id
+  include_agent_rationale: true
+  retention_days: 365
+
+# --- Security ----------------------------------------------------------------
+security:
+  # Connectors run with least-privilege scoped tokens; scopes documented per-connector below
+  enforce_least_privilege: true
+  secrets_provider: env           # env | aws_secrets_manager | vault (pluggable)
+  # API auth for our own endpoints (webhook is HMAC; admin API is bearer token)
+  admin_api_token_env: ADMIN_API_TOKEN
+
+# --- MCP server: exposes governed tools to external AI tooling ---------------
+mcp:
+  enabled: true
+  transport: stdio                # stdio | http
+  http_port: ${MCP_PORT:-8765}
+  # Auth required for HTTP transport
+  auth:
+    mode: bearer                  # none | bearer | oauth
+    token_env: MCP_AUTH_TOKEN
+  # Which tools the MCP server exposes (whitelist; governance still applies)
+  exposed_tools:
+    - get_role_template
+    - plan_provisioning
+    - provision_user
+    - get_onboarding_status
+    - list_audit_events
+  # Tools that the MCP layer will NEVER expose even if requested
+  blocked_tools:
+    - deprovision_user
+    - rotate_secrets
+
+# --- Connectors: pluggable target systems ------------------------------------
+# `type` groups connectors so role templates can target a capability
+# (e.g. "messaging") rather than a specific vendor — future WhatsApp = same type.
+connectors:
+  enabled:
+    - okta
+    - slack
+    - google_workspace
+    - jira
+    - freshservice
+
+  okta:
+    type: identity
+    base_url_env: OKTA_BASE_URL
+    api_token_env: OKTA_API_TOKEN
+    # Least-privilege: token scoped to user + group management only
+    required_scopes: [okta.users.manage, okta.groups.manage]
+    default_groups: [Everyone, AllStaff]
+    rate_limit_per_min: 600
+
+  slack:
+    type: messaging
+    bot_token_env: SLACK_BOT_TOKEN
+    required_scopes: [users:write, channels:manage, chat:write]
+    default_channels: [general, announcements]
+    send_welcome_dm: true
+
+  google_workspace:
+    type: productivity
+    delegated_admin_env: GWS_DELEGATED_ADMIN
+    service_account_json_env: GWS_SERVICE_ACCOUNT_JSON
+    required_scopes:
+      - https://www.googleapis.com/auth/admin.directory.user
+      - https://www.googleapis.com/auth/admin.directory.group.member
+    default_org_unit: /Employees
+    primary_domain: helioshr.com
+
+  jira:
+    type: project_management
+    base_url_env: JIRA_BASE_URL
+    email_env: JIRA_EMAIL
+    api_token_env: JIRA_API_TOKEN
+    required_scopes: [manage:jira-project, write:jira-user]
+    default_projects: [ONBOARD]
+
+  freshservice:
+    type: ticketing
+    domain_env: FRESHSERVICE_DOMAIN
+    api_key_env: FRESHSERVICE_API_KEY
+    required_scopes: [tickets:write]
+    # FreshService is also the fallback target for human-in-the-loop tasks
+    fallback_for_human_tasks: true
+
+  # --- Example future connector (disabled): drop-in, no core code change ------
+  # whatsapp:
+  #   type: messaging              # same capability type as slack
+  #   api_token_env: WHATSAPP_API_TOKEN
+  #   required_scopes: [messages:send]

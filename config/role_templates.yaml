@@ -1,0 +1,76 @@
+# =============================================================================
+# Role-based access templates (RBAC source of truth)
+# -----------------------------------------------------------------------------
+# The Claude agent uses these as ground truth to build a provisioning plan for a
+# new hire. Matching is by (department, title pattern). The agent fills gaps and
+# flags anything not covered here for human approval — it does NOT invent access.
+#
+# `sensitivity` drives governance: entries marked `requires_approval: true` are
+# routed through a human approval gate before execution.
+# =============================================================================
+
+defaults:
+  # Applied to every new hire regardless of role
+  okta_groups: [Everyone, AllStaff]
+  slack_channels: [general, announcements, random]
+  google_org_unit: /Employees
+  jira_projects: [ONBOARD]
+
+departments:
+  engineering:
+    okta_groups: [Engineering, AWS-Developers, GitHub-Users]
+    slack_channels: [engineering, eng-incidents, deploys]
+    google_org_unit: /Employees/Engineering
+    jira_projects: [ONBOARD, ENG, PLATFORM]
+    titles:
+      - match: ".*(staff|principal|lead).*"
+        add_okta_groups: [Engineering-Leads]
+        requires_approval: false
+      - match: ".*(manager|director|vp).*"
+        add_okta_groups: [Engineering-Managers, Admin-Console-ReadOnly]
+        sensitivity: elevated
+        requires_approval: true
+
+  sales:
+    okta_groups: [Sales, Salesforce-Users]
+    slack_channels: [sales, deals, sales-wins]
+    google_org_unit: /Employees/Sales
+    jira_projects: [ONBOARD]
+    titles:
+      - match: ".*(admin|operations).*"
+        add_okta_groups: [Salesforce-Admin]
+        sensitivity: high
+        requires_approval: true        # Salesforce admin = sensitive
+
+  finance:
+    okta_groups: [Finance, NetSuite-Users]
+    slack_channels: [finance]
+    google_org_unit: /Employees/Finance
+    jira_projects: [ONBOARD]
+    sensitivity: high
+    requires_approval: true            # all finance access is gated
+
+  people_ops:
+    okta_groups: [PeopleOps, Workday-Users]
+    slack_channels: [people-ops, culture]
+    google_org_unit: /Employees/PeopleOps
+    jira_projects: [ONBOARD, HR]
+
+  it:
+    okta_groups: [IT, Okta-Admins-ReadOnly]
+    slack_channels: [it-helpdesk, it-internal]
+    google_org_unit: /Employees/IT
+    jira_projects: [ONBOARD, IT]
+    titles:
+      - match: ".*(admin|engineer).*"
+        add_okta_groups: [Okta-Admins]
+        sensitivity: high
+        requires_approval: true        # Okta admin = highest sensitivity
+
+# Fallback when department is unknown/unmatched: minimal access + human review
+unknown_department:
+  okta_groups: [Everyone, AllStaff]
+  slack_channels: [general]
+  google_org_unit: /Employees
+  jira_projects: [ONBOARD]
+  requires_approval: true              # human confirms correct department

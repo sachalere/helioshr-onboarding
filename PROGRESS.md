@@ -1,0 +1,44 @@
+# Build Progress — HeliosHR AI Onboarding Automation
+
+> **Resumable state tracker.** This file is the single source of truth for build
+> progress. When a session resumes, read this first and continue from the first
+> unchecked item. Update it as part of every commit.
+
+**Last updated:** 2026-06-16
+**Current phase:** Phase 0 — Scaffolding (in progress)
+**Stack:** Python 3.12 (container) / FastAPI / Anthropic SDK / MCP / Docker
+
+---
+
+## Phase plan
+
+- [ ] **Phase 0 — Scaffolding**
+  - [x] git init + .gitignore
+  - [x] Repo structure
+  - [x] Master YAML config (`config/config.yaml`)
+  - [x] Role templates (`config/role_templates.yaml`)
+  - [x] README + PROGRESS tracker
+  - [x] `.env.example`, requirements, example Workday event
+  - [ ] Initial commit
+- [ ] **Phase 1 — Core** — config loader (pydantic), domain models, state persistence
+- [ ] **Phase 2 — Connectors** — abstract base, pluggable registry, adapters: Okta, Slack, Google Workspace, Jira, FreshService
+- [ ] **Phase 3 — Governance & audit** — guardrails, approval gates, append-only audit log
+- [ ] **Phase 4 — LLM agent** — Claude orchestrator (decisions, content gen, exception handling)
+- [ ] **Phase 5 — MCP server** — expose provisioning tools securely
+- [ ] **Phase 6 — Trigger & workflow engine** — FastAPI Workday webhook, retries, idempotency, dual explainability output
+- [ ] **Phase 7 — Containerization** — Dockerfile, docker-compose, scaling notes
+- [ ] **Phase 8 — Deliverable docs** — architecture diagram, technical writeup, implementation spec, executive summary, AI usage statement
+- [ ] **Phase 9 — Future-proofing** — .claude skills/agents/instructions, tests, final polish
+
+---
+
+## Design decisions (locked)
+- **Pluggable connectors** via abstract base + registry → new systems (WhatsApp, etc.) are drop-in, no core changes (Open/Closed).
+- **Config-driven**: every tunable lives in `config/*.yaml`; secrets via env vars referenced by name.
+- **`dry_run` mode** default ON: connectors simulate API calls (no live creds, per assignment).
+- **LLM = orchestrator/agent**, not chatbot: produces a structured provisioning *plan*, generates content, decides on exceptions; never holds credentials directly — acts through governed tools.
+- **MCP server** wraps the same connector tools for external AI tooling, behind auth + governance.
+
+## Notes for next session
+- Local Python is 3.14 (very new; some wheels missing). Container pins `python:3.12-slim`. Prefer running via Docker.
+- After each phase: update checkboxes above, then commit.
