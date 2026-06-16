@@ -5,7 +5,7 @@
 > unchecked item. Update it as part of every commit.
 
 **Last updated:** 2026-06-16
-**Current phase:** Phase 5 — MCP server (next)
+**Current phase:** Phase 6b — Trigger (FastAPI webhook); workflow engine done
 **Stack:** Python 3.12 (container) / FastAPI / Anthropic SDK / MCP / Docker
 
 ---
@@ -24,8 +24,8 @@
 - [x] **Phase 2 — Connectors** — abstract base, pluggable registry, adapters: Okta, Slack, Google Workspace, Jira, FreshService
 - [x] **Phase 3 — Governance & audit** — guardrails, approval gates, append-only audit log
 - [x] **Phase 4 — LLM agent** — Claude orchestrator (decisions, content gen, exception handling)
-- [ ] **Phase 5 — MCP server** — expose provisioning tools securely
-- [ ] **Phase 6 — Trigger & workflow engine** — FastAPI Workday webhook, retries, idempotency, dual explainability output
+- [x] **Phase 5 — MCP server** — expose provisioning tools securely (governed, least-privilege)
+- [~] **Phase 6 — Trigger & workflow engine** — [x] workflow engine (retries, idempotency, dual explainability) · [ ] FastAPI Workday webhook trigger
 - [ ] **Phase 7 — Containerization** — Dockerfile, docker-compose, scaling notes
 - [ ] **Phase 8 — Deliverable docs** — architecture diagram, technical writeup, implementation spec, executive summary, AI usage statement
 - [ ] **Phase 9 — Future-proofing** — .claude skills/agents/instructions, tests, final polish
