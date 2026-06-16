@@ -36,3 +36,15 @@ docker compose up --build
 PYTHONPATH=src python -m onboarding.cli run examples/workday_event.json
 DRY_RUN=true python -m pytest -q
 ```
+
+## Claude Code assets (use these)
+- **Skills** (`.claude/skills/`):
+  - `add-connector` — add a new target system (adapter + YAML, no core change)
+  - `run-onboarding` — run/demo the workflow, inspect status/audit, approve gated steps
+  - `update-role-template` — safely change access policy (governance-aware)
+  - `regenerate-diagrams` — edit + re-render the architecture diagrams
+- **Agent** (`.claude/agents/`): `onboarding-maintainer` — for any change to this codebase
+- **Commands** (`.claude/commands/`): `/demo [event.json]`, `/test`
+- **Settings** (`.claude/settings.json`): sets `PYTHONPATH=src`, `DRY_RUN=true` for all runs
+
+When extending the project, prefer the matching skill/agent over ad-hoc steps.
