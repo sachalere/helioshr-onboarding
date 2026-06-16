@@ -28,7 +28,7 @@
 - [x] **Phase 6 — Trigger & workflow engine** — [x] workflow engine (retries, idempotency, dual explainability) · [x] FastAPI Workday webhook (HMAC) + status/approve endpoints + CLI
 - [x] **Phase 7 — Containerization** — Dockerfile (non-root, healthcheck), docker-compose, pyproject, scaling notes — built & ran, verified in-container
 - [x] **Phase 8 — Deliverable docs** — architecture diagram (Mermaid), technical writeup, implementation spec, executive summary, AI usage statement
-- [x] **Phase 9 — Future-proofing** — tests (10 passing), CLAUDE.md, add-connector skill, onboarding-maintainer agent
+- [x] **Phase 9 — Future-proofing** — full test suite (76 passing across 10 modules), detailed README, CLAUDE.md, add-connector skill, onboarding-maintainer agent
 
 ---
 
