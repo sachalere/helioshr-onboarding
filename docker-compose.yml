@@ -1,0 +1,40 @@
+# HeliosHR onboarding automation — local/dev stack.
+#
+# Scale the API horizontally:   docker compose up --scale api=3 -d
+# (Put a load balancer in front; the engine is idempotent and — once state/audit are
+#  pointed at redis/postgres instead of the file backend — workers are stateless.)
+
+services:
+  api:
+    build: .
+    image: helios-onboarding:latest
+    env_file: .env
+    environment:
+      DRY_RUN: "true"           # flip to false + provide creds to go live
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./config:/app/config:ro # config is read-only at runtime
+      - ./data:/app/data        # state + audit persistence (swap for a DB in prod)
+    restart: unless-stopped
+
+  # Optional: MCP server over HTTP for networked AI clients.
+  # For local AI clients (e.g. Claude Desktop) launch it via stdio instead — see
+  # docs/implementation-spec.md. Enable with:  docker compose --profile mcp up
+  mcp:
+    build: .
+    image: helios-onboarding:latest
+    profiles: ["mcp"]
+    command: ["python", "-m", "onboarding.mcp.server"]
+    env_file: .env
+    environment:
+      MCP_TRANSPORT: "http"
+    volumes:
+      - ./config:/app/config:ro
+      - ./data:/app/data
+    restart: unless-stopped
+
+# In production, replace the bind mounts with managed services:
+#   - state.backend: redis        (resumable workflows, shared across workers)
+#   - audit.backend: postgres/s3  (immutable, queryable audit trail)
+#   - secrets:        AWS Secrets Manager / Vault (no .env file)
