@@ -5,7 +5,7 @@
 > unchecked item. Update it as part of every commit.
 
 **Last updated:** 2026-06-16
-**Current phase:** Phase 8 — Deliverable docs (next)
+**Current phase:** Phase 9 — Future-proofing (.claude skills/agents, tests)
 **Stack:** Python 3.12 (container) / FastAPI / Anthropic SDK / MCP / Docker
 
 ---
@@ -27,7 +27,7 @@
 - [x] **Phase 5 — MCP server** — expose provisioning tools securely (governed, least-privilege)
 - [x] **Phase 6 — Trigger & workflow engine** — [x] workflow engine (retries, idempotency, dual explainability) · [x] FastAPI Workday webhook (HMAC) + status/approve endpoints + CLI
 - [x] **Phase 7 — Containerization** — Dockerfile (non-root, healthcheck), docker-compose, pyproject, scaling notes — built & ran, verified in-container
-- [ ] **Phase 8 — Deliverable docs** — architecture diagram, technical writeup, implementation spec, executive summary, AI usage statement
+- [x] **Phase 8 — Deliverable docs** — architecture diagram (Mermaid), technical writeup, implementation spec, executive summary, AI usage statement
 - [ ] **Phase 9 — Future-proofing** — .claude skills/agents/instructions, tests, final polish
 
 ---
