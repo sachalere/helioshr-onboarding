@@ -89,12 +89,28 @@ class Governance:
         return action in self._forbidden
 
     def requires_approval(self, step: ProvisioningStep) -> bool:
+        # Primary signals: the role template already encoded policy.
         if step.requires_approval:
             return True
         if step.sensitivity in {Sensitivity.high, Sensitivity.elevated}:
             return True
-        # category match on connector or action keywords
-        haystack = f"{step.connector} {step.action}".lower()
-        return any(cat.replace("_", " ").split()[0] in haystack
-                   for cat in self._approval_categories
-                   if cat.split("_")[0] in haystack)
+        # Backstop: a category matches only if ALL its tokens appear in a single
+        # granted resource name (e.g. 'salesforce_admin' -> group "Salesforce-Admin").
+        # This avoids false positives like the bare connector name 'okta'.
+        granted = self._granted_resources(step)
+        for cat in self._approval_categories:
+            tokens = cat.lower().split("_")
+            if any(all(t in res for t in tokens) for res in granted):
+                return True
+        return False
+
+    @staticmethod
+    def _granted_resources(step: ProvisioningStep) -> list[str]:
+        """Flatten string resource names from step params (groups, channels, ...)."""
+        out: list[str] = []
+        for value in step.params.values():
+            if isinstance(value, str):
+                out.append(value.lower())
+            elif isinstance(value, list):
+                out.extend(str(v).lower() for v in value)
+        return out
