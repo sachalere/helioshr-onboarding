@@ -5,7 +5,7 @@
 > unchecked item. Update it as part of every commit.
 
 **Last updated:** 2026-06-16
-**Current phase:** Phase 2 — Connectors (next)
+**Current phase:** Phase 3 — Governance & audit (next)
 **Stack:** Python 3.12 (container) / FastAPI / Anthropic SDK / MCP / Docker
 
 ---
@@ -21,7 +21,7 @@
   - [x] `.env.example`, requirements, example Workday event
   - [x] Initial commit
 - [x] **Phase 1 — Core** — config loader (pydantic), domain models, state persistence
-- [ ] **Phase 2 — Connectors** — abstract base, pluggable registry, adapters: Okta, Slack, Google Workspace, Jira, FreshService
+- [x] **Phase 2 — Connectors** — abstract base, pluggable registry, adapters: Okta, Slack, Google Workspace, Jira, FreshService
 - [ ] **Phase 3 — Governance & audit** — guardrails, approval gates, append-only audit log
 - [ ] **Phase 4 — LLM agent** — Claude orchestrator (decisions, content gen, exception handling)
 - [ ] **Phase 5 — MCP server** — expose provisioning tools securely
