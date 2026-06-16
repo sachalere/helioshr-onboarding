@@ -1,6 +1,7 @@
 # Architecture — HeliosHR AI Onboarding Automation
 
-> Deliverable 1. Renders on GitHub. Source diagrams are Mermaid (editable).
+> Deliverable 1. Mermaid source renders on GitHub; rendered **PNG images** are embedded
+> below each diagram (and live in [`diagrams/`](diagrams/)) so they're visible in any viewer.
 
 ## 1. System overview
 
@@ -53,6 +54,8 @@ flowchart TB
     class GOV gov
 ```
 
+![System overview](diagrams/01-system-overview.png)
+
 **Where the LLM sits:** Claude is the **orchestrator inside the workflow**, not a
 user-facing chatbot. It receives the (PII-redacted) new-hire record + role templates,
 produces a *structured provisioning plan*, writes onboarding content, and decides
@@ -98,6 +101,8 @@ sequenceDiagram
     WF-->>API: status + technical trace + plain-language summary
 ```
 
+![Provisioning sequence](diagrams/02-provisioning-sequence.png)
+
 ## 3. Pluggability (future-proofing)
 
 ```mermaid
@@ -108,6 +113,8 @@ flowchart LR
     REG --> I1["Okta (identity)"]
     REG --> P1["Google Workspace<br/>(productivity)"]
 ```
+
+![Pluggability](diagrams/03-pluggability.png)
 
 Every connector implements one `BaseConnector` interface and registers itself with
 `@register_connector`. Adding a system = one adapter class + one YAML entry. Role
