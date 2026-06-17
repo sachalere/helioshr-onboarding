@@ -260,7 +260,7 @@ See the step-by-step guide in [`.claude/skills/add-connector`](.claude/skills/ad
 
 ## Testing
 
-**76 tests** across 10 modules, all run in `dry_run` with the LLM disabled — deterministic,
+**80 tests** across 10 modules, all run in `dry_run` with the LLM disabled — deterministic,
 no network.
 
 ```bash
@@ -278,7 +278,7 @@ DRY_RUN=true python -m pytest -q
 | `test_agent.py` | 11 | template resolution, plan/content generation, fallback, exception logic, LLM dispatch |
 | `test_workflow.py` | 10 | happy path, idempotency, resume, approval+resume, forbidden block, retry, escalation, audit |
 | `test_mcp.py` | 3 | server builds, exposed-vs-blocked tool gating |
-| `test_webhook.py` | 8 | health, ingest, validation, **HMAC accept/reject**, status, approval |
+| `test_webhook.py` | 12 | health, ingest, validation, **HMAC accept/reject**, status, approval |
 
 ---
 
@@ -309,11 +309,23 @@ externalized):
 
 ## Assumptions & limitations
 
-- Workday can emit a webhook (or be polled — `poll` mode is stubbed in config).
-- Okta is the identity source of truth; downstream SSO apps (Salesforce, etc.) are governed
-  via Okta groups rather than per-app provisioning.
-- Role templates are maintained by IT/People Ops; if policy lived in an IGA tool the agent
-  would read from it instead — same interface.
-- One hire per event; bulk hires fan out into N idempotent runs.
-- Dry-run simulates connector responses; live API paths are sketched but untested without
-  sandbox credentials. Full list in [docs/technical-writeup.md](docs/technical-writeup.md#assumptions-and-how-they-might-change-the-design).
+- **Workday webhook.** Workday can emit a webhook (or be polled — `poll` mode is stubbed in
+  config). If only batch export is available, the trigger swaps to polling with no engine
+  changes.
+- **n8n not used.** The brief notes HeliosHR uses n8n as its primary automation platform. I
+  chose a dedicated Python service instead: it gives tighter control over the governance and
+  LLM orchestration layer, ships as a single container, and is trivially callable *from* an
+  n8n HTTP node if the team wants to keep n8n as the outer orchestrator. If n8n is a hard
+  requirement, the agent + connectors can be ported as custom n8n nodes.
+- **Okta as identity source of truth.** Downstream SSO apps (Salesforce, etc.) are governed
+  via Okta groups rather than per-app provisioning, so individual Salesforce/Confluence
+  connectors are out of scope for the initial provisioning pass.
+- **Confluence and Salesforce not provisioned.** Both are in the HeliosHR stack; access is
+  expected to flow through Okta SSO groups rather than direct provisioning. Adding dedicated
+  connectors is a drop-in (see *Extending it* above).
+- **Role templates are human-owned.** If access policy lived in an IGA tool (e.g. SailPoint)
+  the agent would read from it instead of YAML — same interface.
+- **One hire per event.** Bulk hires fan out into N idempotent runs (one `event_id` each).
+- **Dry-run by default.** Connector responses are simulated; live API paths are sketched in
+  each adapter but untested without sandbox credentials. Full assumptions in
+  [docs/technical-writeup.md](docs/technical-writeup.md#assumptions-and-how-they-might-change-the-design).
